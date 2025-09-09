@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ßinoCon — المحفظة النهائية</title>
+<style>
+  :root{
+    --bg:#07101a; --card:#0f1724; --muted:#9fb0c7; --accent:#0ea5e9; --accent2:#34d399; --danger:#ef4444;
+    --glass: rgba(255,255,255,0.03);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,Arial,Helvetica,sans-serif;background:linear-gradient(180deg,#05060a,#0c1220);color:#e6eef8}
+  .wrap{max-width:1100px;margin:18px auto;padding:16px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;background:rgba(255,255,255,0.02);border-radius:10px}
+  .brand{display:flex;gap:10px;align-items:center}
+  .logo{font-size:26px}
+  h1{margin:0;font-size:18px}
+  .grid{display:grid;grid-template-columns:1fr 380px;gap:16px;margin-top:16px}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.08));padding:14px;border-radius:10px;border:1px solid rgba(255,255,255,0.03)}
+  input,select,textarea,button{font-family:inherit;font-size:15px}
+  input[type=text],input[type=password],input[type=number],select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02);color:#e6eef8}
+  button{padding:8px 12px;border-radius:8px;border:none;cursor:pointer;background:linear-gradient(90deg,var(--accent),#38bdf8);color:#000;font-weight:700}
+  .muted{color:var(--muted);font-size:13px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  .balance{display:flex;justify-content:space-between;align-items:center;gap:12px;background:rgba(0,0,0,0.25);padding:10px;border-radius:8px}
+  .addr{font-family:monospace;color:#bfefff;word-break:break-all}
+  .tx-list{max-height:320px;overflow:auto;margin-top:10px;border-radius:8px;padding:6px;background:rgba(0,0,0,0.2)}
+  table{width:100%;border-collapse:collapse;color:#e6eef8}
+  th,td{padding:8px;border-bottom:1px solid rgba(255,255,255,0.03);font-size:13px;text-align:left}
+  th{background:rgba(255,255,255,0.02);font-weight:700}
+  .small{font-size:13px;color:var(--muted)}
+  .muted-btn{background:transparent;border:1px solid rgba(255,255,255,0.03);color:var(--muted);padding:8px;border-radius:8px}
+  .danger{background:linear-gradient(90deg,#f87171,#ef4444);color:#fff}
+  .success{background:linear-gradient(90deg,#34d399,#10b981);color:#001}
+  .toast{position:fixed;right:16px;bottom:16px;background:#081826;padding:10px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);box-shadow:0 8px 30px rgba(0,0,0,0.6);z-index:9999}
+  @media(max-width:980px){.grid{grid-template-columns:1fr}}
+  @media(max-width:520px){header{flex-direction:column;align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">🪙</div>
+      <div>
+        <h1 id="appTitle">ßinoCon — Wallet (Demo)</h1>
+        <div class="muted small" id="appSubtitle">نسخة تعليمية · التخزين محليًا</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <select id="langSelect" title="Change language" style="padding:8px;border-radius:8px;background:rgba(255,255,255,0.02);color:#e6eef8;border:1px solid rgba(255,255,255,0.03)">
+        <option value="auto">Auto</option>
+        <option value="ar">العربية</option>
+        <option value="en">English</option>
+        <option value="de">Deutsch</option>
+        <option value="fr">Français</option>
+      </select>
+      <button id="btnExport" class="muted-btn" title="Export backup">Export</button>
+      <button id="btnImport" class="muted-btn" title="Import backup">Import</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- LEFT -->
+    <div class="card" id="mainCard">
+
+      <!-- LANDING -->
+      <div id="landing">
+        <h2 id="t_welcome">مرحبا في ßinoCon</h2>
+        <p class="muted" id="t_tag">عملة تجريبية تعليمية — جرب إنشاء المحافظ والمعاملات محلياً</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
+          <button id="openLogin">تسجيل الدخول</button>
+          <button id="openRegister" class="success">إنشاء حساب</button>
+        </div>
+        <div style="margin-top:12px" class="muted small" id="notePrivacy">ملحوظة: كلمات السر تُحوّل إلى هاش SHA-256 قبل الحفظ.</div>
+      </div>
+
+      <!-- AUTH -->
+      <div id="auth" style="display:none">
+        <h3 id="t_auth">تسجيل / تسجيل الدخول</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <input id="inUser" type="text" placeholder="اسم المستخدم">
+          <input id="inPass" type="password" placeholder="كلمة السر">
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button id="btnLogin">دخول</button>
+          <button id="btnRegisterNow" class="success">تسجيل جديد</button>
+          <button id="btnBack" class="muted-btn">رجوع</button>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <input id="pinInput" type="text" placeholder="اختر PIN (4 أرقام) اختياريًا">
+        </div>
+      </div>
+
+      <!-- WALLET -->
+      <div id="wallet" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div class="small">مرحبًا، <strong id="uiName"></strong> <span id="adminBadge" style="display:none" class="small muted"> (Admin)</span></div>
+            <div class="muted small" id="uiCreated"></div>
+          </div>
+          <div style="text-align:right">
+            <div class="small muted">رصيدك</div>
+            <div style="font-size:20px"><strong id="uiBalance">0</strong> <span class="small">ßinoCon</span></div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="balance">
+          <div>
+            <div class="small muted">عنوان المحفظة</div>
+            <div class="addr" id="uiAddress"></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+            <button id="btnCopy" class="muted-btn">نسخ العنوان</button>
+            <button id="btnQR" class="muted-btn">QR</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div class="card" style="padding:10px">
+            <h4 id="t_send">إرسال ßinoCon</h4>
+            <input id="toUser" type="text" placeholder="إلى (اسم المستخدم)">
+            <input id="sendAmount" type="number" placeholder="الكمية">
+            <input id="sendMsg" type="text" placeholder="ملاحظة (اختياري)">
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button id="btnSend" style="flex:1">إرسال</button>
+              <button id="btnFill" class="muted-btn">اختيار عشوائي</button>
+            </div>
+          </div>
+
+          <div class="card" style="padding:10px">
+            <h4 id="t_ds">إيداع / سحب / Recharge</h4>
+            <input id="dsAmount" type="number" placeholder="الكمية">
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button id="btnDeposit" class="success" style="flex:1">➕ إيداع</button>
+              <button id="btnWithdraw" class="danger" style="flex:1">➖ سحب</button>
+            </div>
+            <div style="margin-top:8px">
+              <button id="btnRecharge" class="muted-btn">💳 Recharge (Faucet)</button>
+              <button id="btnDaily" class="muted-btn">🎁 Daily Bonus</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <h4 id="t_stats">إحصائياتك</h4>
+          <div style="display:flex;gap:8px;align-items:center">
+            <div style="flex:1">
+              <div class="small muted">عدد المعاملات</div>
+              <div id="statCount">0</div>
+            </div>
+            <div style="flex:1">
+              <div class="small muted">المجموع المرسل</div>
+              <div id="statSent">0</div>
+            </div>
+            <div style="flex:1">
+              <div class="small muted">المجموع المستلم</div>
+              <div id="statRecv">0</div>
+            </div>
+          </div>
+          <canvas id="spark" width="600" height="80" style="width:100%;margin-top:10px;border-radius:6px;background:linear-gradient(90deg,rgba(255,255,255,0.01),rgba(0,0,0,0.04))"></canvas>
+        </div>
+
+        <div style="margin-top:12px">
+          <h4 id="t_tx">سجل معاملاتك</h4>
+          <div id="txList" class="tx-list card"></div>
+        </div>
+
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end">
+          <button id="btnLogout" class="muted-btn">تسجيل خروج</button>
+          <button id="btnProfile" class="muted-btn">إعدادات الحساب</button>
+        </div>
+      </div>
+
+      <!-- Admin panel -->
+      <div id="adminPanel" style="display:none;margin-top:12px" class="card">
+        <h3>👑 لوحة الإدارة</h3>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+          <input id="adminSearch" type="text" placeholder="بحث عن مستخدم">
+          <button id="adminFind" class="muted-btn">بحث</button>
+          <button id="adminRefresh" class="muted-btn">تحديث</button>
+        </div>
+        <div id="adminUsers" style="max-height:260px;overflow:auto;border-radius:8px;padding:8px;background:rgba(0,0,0,0.06)"></div>
+        <div style="margin-top:10px">
+          <h4>Leaderboard</h4>
+          <div id="leaderboard" class="muted small"></div>
+        </div>
+        <div style="margin-top:10px">
+          <h4>All transactions</h4>
+          <div id="allTx" class="tx-list card"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT -->
+    <div class="card">
+      <h3 id="t_info">معلومات & أدوات</h3>
+      <p class="muted" id="infoText">البيانات مخزنة محليًا في المتصفح. للتشغيل العملي استخدم خادماً وHTTPS.</p>
+
+      <div style="margin-top:10px;display:flex;gap:8px;flex-direction:column">
+        <button id="btnCreateDemo" class="muted-btn">إنشاء حساب تجريبي</button>
+        <button id="btnShowUsers" class="muted-btn">عرض المستخدمين المحليين</button>
+        <button id="btnWipe" class="danger">حذف كل البيانات</button>
+      </div>
+
+      <div style="margin-top:14px">
+        <h4>اللغة</h4>
+        <div class="small muted">تضبط تلقائيًا عند أول زيارة حسب لغة المتصفح.</div>
+      </div>
+
+      <div style="margin-top:12px">
+        <h4>Export / CSV</h4>
+        <div style="display:flex;gap:8px">
+          <button id="btnExportJSON" class="muted-btn">Export JSON</button>
+          <button id="btnExportCSV" class="muted-btn">Export CSV</button>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <footer style="margin-top:14px;text-align:center;color:var(--muted)" id="footer">صنع بواسطة ßinoCon Demo — تجربة تعليمية</footer>
+</div>
+
+<!-- Toast container -->
+<div id="toastContainer" style="position:fixed;right:16px;bottom:16px;z-index:9999"></div>
+
+<script>
+/* ================= Utilities ================ */
+async function sha256hex(msg){
+  const enc = new TextEncoder();
+  const buf = await crypto.subtle.digest('SHA-256', enc.encode(msg));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function nowStr(){
+  const d=new Date(); const pad=(n)=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+function toast(msg,timeout=3000){
+  const c=document.getElementById('toastContainer');
+  const el=document.createElement('div'); el.className='toast'; el.textContent=msg;
+  c.appendChild(el);
+  setTimeout(()=>{ el.style.opacity=0; setTimeout(()=>el.remove(),400); }, timeout);
+}
+function escapeHtml(s){ if(s===undefined||s===null) return ''; return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+/* ================ Storage model ================ */
+const LS_KEY = 'binocon_final_v1';
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(LS_KEY)) || { users:{}, txs:[], settings:{} }; }catch(e){ return { users:{}, txs:[], settings:{} }; } }
+function saveAll(obj){ localStorage.setItem(LS_KEY, JSON.stringify(obj)); }
+
+/* Initialize default data (admin + samples) */
+(async function init(){
+  let data = loadAll();
+  if(!data.users || Object.keys(data.users).length===0){
+    // admin with password '12345' (we store hash)
+    const adminPw = '12345';
+    const adminHash = await sha256hex('admin:'+adminPw);
+    const adminAddr = '0x'+(await sha256hex('admin:'+adminHash)).slice(0,40);
+    data = { users:{}, txs:[], settings:{} };
+    data.users['admin'] = { pwHash: adminHash, address: adminAddr, balance: 1000, history:[{from:'system',to:'admin',amount:1000,time:nowStr(),type:'deposit'}], created:new Date().toISOString(), locked:false, isAdmin:true, lastDaily:null, pin:null };
+    // sample users
+    const h1 = await sha256hex('ahmed:1234'); const a1='0x'+(await sha256hex('ahmed:'+h1)).slice(0,40);
+    const h2 = await sha256hex('yacine:5678'); const a2='0x'+(await sha256hex('yacine:'+h2)).slice(0,40);
+    data.users['ahmed'] = { pwHash:h1,address:a1,balance:120,history:[{from:'system',to:'ahmed',amount:120,time:nowStr(),type:'deposit'}],created:new Date().toISOString(),locked:false,isAdmin:false,lastDaily:null,pin:null };
+    data.users['yacine'] = { pwHash:h2,address:a2,balance:80,history:[{from:'system',to:'yacine',amount:80,time:nowStr(),type:'deposit'}],created:new Date().toISOString(),locked:false,isAdmin:false,lastDaily:null,pin:null };
+    data.txs = [];
+    data.settings = { lang:'auto' };
+    saveAll(data);
+  }
+  // set initial language based on browser if auto
+  if(!data.settings) data.settings={};
+  if(!data.settings.lang || data.settings.lang==='auto'){
+    const l = (navigator.language||'ar').slice(0,2);
+    data.settings.lang = (['ar','en','de','fr'].includes(l)? l : 'ar');
+    saveAll(data);
+  }
+  document.getElementById('langSelect').value = data.settings.lang || 'ar';
+  applyLang(data.settings.lang || 'ar');
+})();
+
+/* ================ i18n (minimal) ================ */
+const LANGS = {
+  ar: { welcome:"مرحباً في ßinoCon", tagline:"عملة تجريبية تعليمية — جرب المحافظ والمعاملات محلياً", login:"دخول", register:"تسجيل", logout:"تسجيل خروج", send:"إرسال", deposit:"إيداع", withdraw:"سحب", recharge:"Recharge", stats:"إحصائياتك", txlog:"سجل معاملاتك", adminPanel:"لوحة الإدارة", info:"معلومات & أدوات" },
+  en: { welcome:"Welcome to ßinoCon", tagline:"Educational demo coin — try wallets & transactions locally", login:"Login", register:"Register", logout:"Logout", send:"Send", deposit:"Deposit", withdraw:"Withdraw", recharge:"Recharge", stats:"Your stats", txlog:"Your transactions", adminPanel:"Admin Panel", info:"Info & Tools" },
+  de: { welcome:"Willkommen bei ßinoCon", tagline:"Lern-Demo-Coin — Wallets & Transaktionen lokal testen", login:"Anmelden", register:"Registrieren", logout:"Abmelden", send:"Senden", deposit:"Einzahlen", withdraw:"Abheben", recharge:"Aufladen", stats:"Ihre Statistiken", txlog:"Ihre Transaktionen", adminPanel:"Admin-Bereich", info:"Info & Tools" },
+  fr: { welcome:"Bienvenue à ßinoCon", tagline:"Pièce de démonstration éducative — testez localement", login:"Connexion", register:"Inscription", logout:"Déconnexion", send:"Envoyer", deposit:"Dépôt", withdraw:"Retrait", recharge:"Recharger", stats:"Vos stats", txlog:"Vos transactions", adminPanel:"Admin", info:"Infos & Outils" }
+};
+function applyLang(code){
+  if(code==='auto') code=(navigator.language||'ar').slice(0,2);
+  if(!LANGS[code]) code='ar';
+  const L = LANGS[code];
+  document.getElementById('t_welcome').textContent = L.welcome;
+  document.getElementById('t_tag').textContent = L.tagline;
+  document.getElementById('t_send').textContent = L.send + ' ßinoCon';
+  document.getElementById('t_ds').textContent = L.deposit + ' / ' + L.withdraw + ' (demo)';
+  document.getElementById('t_stats').textContent = L.stats;
+  document.getElementById('t_tx').textContent = L.txlog;
+  document.getElementById('t_info').textContent = L.info;
+  document.getElementById('langSelect').value = code;
+  const data=loadAll(); data.settings = data.settings || {}; data.settings.lang = code; saveAll(data);
+}
+document.getElementById('langSelect').addEventListener('change', (e)=> applyLang(e.target.value));
+
+/* ================ App state & UI refs ================ */
+let state = { current:null };
+
+const landing = document.getElementById('landing');
+const auth = document.getElementById('auth');
+const wallet = document.getElementById('wallet');
+const adminPanel = document.getElementById('adminPanel');
+
+const inUser = document.getElementById('inUser');
+const inPass = document.getElementById('inPass');
+const pinInput = document.getElementById('pinInput');
+const btnLogin = document.getElementById('btnLogin');
+const btnRegisterNow = document.getElementById('btnRegisterNow');
+const btnBack = document.getElementById('btnBack');
+
+const openLogin = document.getElementById('openLogin');
+const openRegister = document.getElementById('openRegister');
+
+const uiName = document.getElementById('uiName');
+const uiAddress = document.getElementById('uiAddress');
+const uiBalance = document.getElementById('uiBalance');
+const uiCreated = document.getElementById('uiCreated');
+const adminBadge = document.getElementById('adminBadge');
+
+const btnSend = document.getElementById('btnSend');
+const toUser = document.getElementById('toUser');
+const sendAmount = document.getElementById('sendAmount');
+const sendMsg = document.getElementById('sendMsg');
+const txList = document.getElementById('txList');
+
+const statCount = document.getElementById('statCount');
+const statSent = document.getElementById('statSent');
+const statRecv = document.getElementById('statRecv');
+const sparkCtx = document.getElementById('spark').getContext('2d');
+
+const btnDeposit = document.getElementById('btnDeposit');
+const btnWithdraw = document.getElementById('btnWithdraw');
+const btnRecharge = document.getElementById('btnRecharge');
+const dsAmount = document.getElementById('dsAmount');
+
+const btnLogout = document.getElementById('btnLogout');
+const btnProfile = document.getElementById('btnProfile');
+
+const adminUsersDiv = document.getElementById('adminUsers');
+const adminFind = document.getElementById('adminFind');
+const adminSearch = document.getElementById('adminSearch');
+const adminRefresh = document.getElementById('adminRefresh');
+const leaderboardDiv = document.getElementById('leaderboard');
+const allTxDiv = document.getElementById('allTx');
+
+/* ================ Quick tools ================ */
+document.getElementById('btnCreateDemo').addEventListener('click', async ()=> {
+  const id = 'demo' + Math.floor(Math.random()*9000);
+  const pw = 'pw' + Math.floor(Math.random()*9000);
+  try{ await registerUser(id,pw,false); toast(`Created ${id} / ${pw}`,4000); }catch(e){ toast('Failed'); }
+});
+document.getElementById('btnShowUsers').addEventListener('click', ()=> {
+  const d=loadAll(); alert(Object.keys(d.users).map(u=>`${u} — ${d.users[u].address} — ${d.users[u].balance}${d.users[u].isAdmin? ' (admin)':''}`).join('\\n'));
+});
+document.getElementById('btnWipe').addEventListener('click', ()=> { if(confirm('حذف كل البيانات المحلية؟')){ localStorage.removeItem(LS_KEY); location.reload(); } });
+
+document.getElementById('btnExportJSON').addEventListener('click', ()=> {
+  const data = localStorage.getItem(LS_KEY) || '{}'; const a=document.createElement('a'); a.href = URL.createObjectURL(new Blob([data],{type:'application/json'})); a.download='binocon_backup.json'; a.click();
+});
+document.getElementById('btnExportCSV').addEventListener('click', ()=> {
+  const d=loadAll(); const rows=[['from','to','amount','time','type','note']]; d.txs.forEach(t=> rows.push([t.from,t.to,t.amount,t.time,t.type,(t.note||'')])); const csv = rows.map(r=> r.map(c=> `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='binocon_txs.csv'; a.click();
+});
+
+/* Import / Export top buttons */
+document.getElementById('btnExport').addEventListener('click', ()=> document.getElementById('btnExportJSON').click());
+document.getElementById('btnImport').addEventListener('click', ()=> {
+  const f=document.createElement('input'); f.type='file'; f.accept='.json';
+  f.onchange=async(e)=>{ const file=e.target.files[0]; if(!file) return; const text=await file.text(); try{ const obj=JSON.parse(text); if(obj.users){ localStorage.setItem(LS_KEY, JSON.stringify(obj)); alert('Imported'); location.reload(); } else alert('Invalid file'); }catch(err){ alert('Invalid file'); } };
+  f.click();
+});
+
+/* UI navigation events */
+openLogin.addEventListener('click', ()=>{ landing.style.display='none'; auth.style.display='block'; });
+openRegister.addEventListener('click', ()=>{ landing.style.display='none'; auth.style.display='block'; });
+
+btnBack.addEventListener('click', ()=>{ auth.style.display='none'; landing.style.display='block'; });
+
+/* ================ Auth: register/login ================ */
+btnRegisterNow.addEventListener('click', async ()=>{
+  const u=inUser.value.trim(); const p=inPass.value; const pin = (pinInput.value||'').trim();
+  if(!u || !p) { toast('أدخل اسم وكلمة سر'); return; }
+  try{
+    await registerUser(u,p,false,pin? String(pin).slice(0,4) : null);
+    toast('تم التسجيل'); inUser.value=''; inPass.value=''; pinInput.value='';
+  }catch(e){ toast(e); }
+});
+
+btnLogin.addEventListener('click', async ()=>{
+  const u=inUser.value.trim(); const p=inPass.value;
+  if(!u || !p) { toast('أدخل اسم وكلمة سر'); return; }
+  try{ await loginUser(u,p); afterLogin(); inUser.value=''; inPass.value=''; }catch(e){ toast(e); }
+});
+
+/* register + login helpers */
+async function registerUser(username,password,isAdmin=false,pin=null){
+  username = username.trim();
+  if(!username || !password) throw 'Invalid';
+  const data = loadAll();
+  if(data.users[username]) throw 'User exists';
+  const pwHash = await sha256hex(username+':'+password);
+  const addr = '0x'+(await sha256hex(username+':'+pwHash)).slice(0,40);
+  data.users[username] = { pwHash, address:addr, balance:100, history:[{from:'system',to:username,amount:100,time:nowStr(),type:'deposit',note:'welcome'}], created:new Date().toISOString(), locked:false, isAdmin:!!isAdmin, lastDaily:null, pin: pin ? String(pin).slice(0,4) : null };
+  saveAll(data);
+  return true;
+}
+
+async function loginUser(username,password){
+  const data = loadAll();
+  if(!data.users[username]) throw 'User not found';
+  if(data.users[username].locked) throw 'Account locked';
+  const pwHash = await sha256hex(username+':'+password);
+  if(pwHash !== data.users[username].pwHash) throw 'Wrong password';
+  state.current = username;
+  return true;
+}
+
+/* After login actions */
+function afterLogin(){
+  const d=loadAll(); if(!state.current) return;
+  const u = d.users[state.current];
+  uiName.textContent = state.current;
+  uiAddress.textContent = u.address;
+  uiBalance.textContent = u.balance;
+  uiCreated.textContent = `Created: ${new Date(u.created||Date.now()).toLocaleString()}`;
+  adminBadge.style.display = u.isAdmin ? 'inline-block' : 'none';
+  landing.style.display='none'; auth.style.display='none'; wallet.style.display='block';
+  adminPanel.style.display = u.isAdmin ? 'block' : 'none';
+  renderUserStats(); renderTxs(); renderAdminUsersIfNeeded(); renderLeaderboard(); // update UI
+  // daily bonus prompt if available
+}
+
+/* Logout */
+btnLogout.addEventListener('click', ()=>{ state.current=null; wallet.style.display='none'; adminPanel.style.display='none'; landing.style.display='block'; toast('Logged out'); });
+
+/* ================ Transactions ================ */
+document.getElementById('btnFill').addEventListener('click', ()=> {
+  const d = loadAll(); const keys = Object.keys(d.users).filter(k=>k!==state.current); if(keys.length===0) return toast('No other users'); toUser.value = keys[Math.floor(Math.random()*keys.length)];
+});
+
+btnSend.addEventListener('click', async ()=>{
+  if(!state.current) return toast('Login first');
+  const to = toUser.value.trim(); const amt = Number(sendAmount.value); const note = sendMsg.value.trim();
+  if(!to || !amt || amt<=0) return toast('Enter valid recipient and amount');
+  const data = loadAll();
+  if(!data.users[to]) return toast('Recipient not found');
+  if(data.users[state.current].balance < amt) return toast('رصيد غير كافٍ');
+  // require PIN if current user has pin
+  if(data.users[state.current].pin){
+    const p = prompt('ادخل PIN (4 أرقام) للتأكيد:','');
+    if(!p || p !== data.users[state.current].pin) return toast('PIN غير صحيح');
+  }
+  data.users[state.current].balance -= amt;
+  data.users[to].balance += amt;
+  const t = { from: state.current, to, amount: amt, time: nowStr(), type:'send', note: note || '' };
+  data.txs.push(t);
+  data.users[state.current].history = data.users[state.current].history || []; data.users[state.current].history.push(Object.assign({},t,{note:'sent'}));
+  data.users[to].history = data.users[to].history || []; data.users[to].history.push(Object.assign({},t,{note:'received'}));
+  saveAll(data);
+  toast(`✅ تم الإرسال ${amt} ßinoCon إلى ${to}`,3500);
+  renderUserStats(); renderTxs(); uiBalance.textContent = data.users[state.current].balance;
+  toUser.value=''; sendAmount.value=''; sendMsg.value='';
+});
+
+/* deposit / withdraw / recharge / daily */
+btnDeposit.addEventListener('click', ()=> {
+  if(!state.current) return toast('Login first');
+  let amt = Number(dsAmount.value);
+  if(!amt || amt<=0){ const s=prompt('أدخل كمية الإيداع (تجريبي):','50'); if(!s) return; amt = Number(s); }
+  const data = loadAll(); data.users[state.current].balance += amt;
+  const t={from:'system',to:state.current,amount:amt,time:nowStr(),type:'deposit',note:'manual deposit'};
+  data.txs.push(t); data.users[state.current].history.push(t); saveAll(data); toast('✅ تم الإيداع'); renderUserStats(); renderTxs(); uiBalance.textContent=data.users[state.current].balance; dsAmount.value='';
+});
+btnWithdraw.addEventListener('click', ()=> {
+  if(!state.current) return toast('Login first');
+  const s = prompt('أدخل كمية السحب (تجريبي):','10'); if(!s) return; const amt = Number(s);
+  const data = loadAll(); if(data.users[state.current].balance < amt) return toast('رصيد غير كافٍ');
+  data.users[state.current].balance -= amt; const t={from:state.current,to:'system',amount:amt,time:nowStr(),type:'withdraw',note:'manual withdraw'};
+  data.txs.push(t); data.users[state.current].history.push(t); saveAll(data); toast('✅ تم السحب'); renderUserStats(); renderTxs(); uiBalance.textContent=data.users[state.current].balance;
+});
+btnRecharge.addEventListener('click', ()=> {
+  if(!state.current) return toast('Login first');
+  const amt=50; const data=loadAll(); data.users[state.current].balance += amt;
+  const t={from:'faucet',to:state.current,amount:amt,time:nowStr(),type:'recharge',note:'faucet'};
+  data.txs.push(t); data.users[state.current].history.push(t); saveAll(data); toast(`✅ تم إضافة ${amt} ßinoCon (Faucet)`); renderUserStats(); renderTxs(); uiBalance.textContent=data.users[state.current].balance;
+});
+document.getElementById('btnDaily').addEventListener('click', ()=> {
+  if(!state.current) return toast('Login first');
+  const data = loadAll();
+  const user = data.users[state.current];
+  const last = user.lastDaily ? new Date(user.lastDaily) : null;
+  const now = new Date();
+  if(last){
+    // check if today already claimed (compare date)
+    if(last.toDateString() === now.toDateString()) return toast('تم استلام المكافأة اليوم بالفعل');
+  }
+  const amt = 5; user.balance += amt; user.lastDaily = now.toISOString();
+  const t={from:'daily',to:state.current,amount:amt,time:nowStr(),type:'daily',note:'daily bonus'};
+  data.txs.push(t); user.history.push(t); saveAll(data); toast(`✅ مكافأة يومية ${amt} ßinoCon`); renderUserStats(); renderTxs(); uiBalance.textContent = user.balance;
+});
+
+/* ================ Stats & sparkline ================ */
+function renderUserStats(){
+  if(!state.current) return;
+  const data = loadAll(); const hist = data.users[state.current].history || [];
+  const count = hist.length;
+  let sent=0, recv=0;
+  hist.forEach(h=>{ if(h.from === state.current) sent += Number(h.amount); if(h.to === state.current) recv += Number(h.amount); });
+  statCount.textContent = count; statSent.textContent = sent; statRecv.textContent = recv;
+  // draw sparkline using last TX amounts
+  const amounts = hist.slice(-20).map(h=> (h.from===state.current ? -h.amount : h.amount) );
+  drawSpark(amounts);
+}
+function drawSpark(values){
+  const ctx = sparkCtx; const w = ctx.canvas.width = ctx.canvas.clientWidth * (devicePixelRatio||1); const h = ctx.canvas.height = 80*(devicePixelRatio||1);
+  ctx.clearRect(0,0,w,h);
+  if(!values || values.length===0) return;
+  const max = Math.max(...values.map(Math.abs)) || 1;
+  const step = w / values.length;
+  ctx.beginPath(); ctx.moveTo(0,h/2);
+  for(let i=0;i<values.length;i++){
+    const x = i*step + step/2;
+    const y = h/2 - (values[i]/max)*(h/2 - 6);
+    ctx.lineTo(x,y);
+  }
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2*(devicePixelRatio||1); ctx.stroke();
+  ctx.lineTo(w,h); ctx.lineTo(0,h); ctx.closePath(); ctx.fillStyle = 'rgba(56,189,248,0.06)'; ctx.fill();
+}
+
+/* ================ Render txs (user) ================ */
+function renderTxs(){
+  if(!state.current) return;
+  const data = loadAll(); const list = (data.users[state.current].history || []).slice().reverse();
+  txList.innerHTML = '';
+  if(list.length===0){ txList.innerHTML = '<div class="muted small">لا توجد معاملات بعد</div>'; return; }
+  list.forEach(h=>{
+    const div = document.createElement('div'); div.style.padding='8px'; div.style.borderBottom='1px solid rgba(255,255,255,0.03)';
+    div.innerHTML = `<div style="display:flex;justify-content:space-between"><div><strong>${escapeHtml(h.type||'tx')}</strong> ${h.note?'- '+escapeHtml(h.note):''}</div><div class="small muted">${escapeHtml(h.time)}</div></div>
+      <div class="small muted">${escapeHtml(h.from)} → ${escapeHtml(h.to)} : ${h.amount} ßinoCon</div>`;
+    txList.appendChild(div);
+  });
+}
+
+/* ================ Admin: list users & controls ================ */
+function renderAdminUsers(filter){
+  const data = loadAll(); adminUsersDiv.innerHTML=''; const keys = Object.keys(data.users).filter(k=>!filter||k.includes(filter));
+  if(keys.length===0){ adminUsersDiv.innerHTML='<div class="muted small">لا مستخدمين</div>'; return; }
+  keys.forEach(k=>{
+    const u=data.users[k]; const div=document.createElement('div'); div.style.padding='8px'; div.style.borderBottom='1px solid rgba(255,255,255,0.03)';
+    div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+      <div><strong>${escapeHtml(k)}</strong> ${u.isAdmin?'<span class="small muted">(admin)</span>':''}<br><span class="muted small">${u.address} — رصيد: ${u.balance}</span></div>
+      <div style="display:flex;gap:6px">
+        <button class="admAdd" data-user="${escapeHtml(k)}">+ رصيد</button>
+        <button class="admSet" data-user="${escapeHtml(k)}">تعيين رصيد</button>
+        <button class="admPass" data-user="${escapeHtml(k)}">✏️ تغيير كلمة</button>
+        <button class="admDel" data-user="${escapeHtml(k)}" style="background:#ef4444;color:#fff">حذف</button>
+      </div>
+    </div>`;
+    adminUsersDiv.appendChild(div);
+  });
+  // attach events
+  adminUsersDiv.querySelectorAll('.admAdd').forEach(b=> b.addEventListener('click', ()=>{
+    const user=b.dataset.user; const amt=Number(prompt('أدخل كمية الإضافة:','100')); if(!amt||isNaN(amt)) return; const d=loadAll(); d.users[user].balance += amt; const t={from:'admin',to:user,amount:amt,time:nowStr(),type:'admin_add'}; d.txs.push(t); d.users[user].history.push(t); saveAll(d); renderAdminUsers(adminSearch.value.trim()||null); if(state.current===user) uiBalance.textContent=d.users[user].balance; toast('✅ تم الإضافة');
+  }));
+  adminUsersDiv.querySelectorAll('.admSet').forEach(b=> b.addEventListener('click', ()=>{
+    const user=b.dataset.user; const val=Number(prompt('أدخل الرصيد الجديد:', String(loadAll().users[user].balance))); if(isNaN(val)) return; const d=loadAll(); d.users[user].balance = val; const t={from:'admin',to:user,amount:val,time:nowStr(),type:'admin_set'}; d.txs.push(t); d.users[user].history.push(t); saveAll(d); renderAdminUsers(adminSearch.value.trim()||null); if(state.current===user) uiBalance.textContent=val; toast('✅ تم التعيين');
+  }));
+  adminUsersDiv.querySelectorAll('.admPass').forEach(b=> b.addEventListener('click', async ()=>{
+    const user=b.dataset.user; const np=prompt('أدخل كلمة السر الجديدة لمستخدم '+user+':'); if(!np) return; const d=loadAll(); d.users[user].pwHash = await sha256hex(user+':'+np); saveAll(d); toast('✅ تم تغيير كلمة السر');
+  }));
+  adminUsersDiv.querySelectorAll('.admDel').forEach(b=> b.addEventListener('click', ()=>{
+    const user=b.dataset.user; if(!confirm('حذف '+user+'؟')) return; const d=loadAll(); delete d.users[user]; d.txs = d.txs.filter(tx=>tx.from!==user && tx.to!==user); saveAll(d); renderAdminUsers(adminSearch.value.trim()||null); renderLeaderboard(); renderAllTxs(); toast('Deleted');
+  }));
+}
+
+adminFind.addEventListener('click', ()=> renderAdminUsers(adminSearch.value.trim()||null));
+adminRefresh.addEventListener('click', ()=> renderAdminUsers());
+
+/* render all txs for admin */
+function renderAllTxs(){
+  const data=loadAll(); allTxDiv.innerHTML=''; if(!data.txs || data.txs.length===0) { allTxDiv.innerHTML='<div class="muted small">لا معاملات</div>'; return; }
+  data.txs.slice().reverse().forEach(t=>{
+    const div=document.createElement('div'); div.style.padding='8px'; div.style.borderBottom='1px solid rgba(255,255,255,0.03)';
+    div.innerHTML = `<div style="display:flex;justify-content:space-between"><div><strong>${escapeHtml(t.type)}</strong> ${t.note?'- '+escapeHtml(t.note):''}</div><div class="small muted">${escapeHtml(t.time)}</div></div>
+      <div class="small muted">${escapeHtml(t.from)} → ${escapeHtml(t.to)} : ${t.amount} ßinoCon</div>`;
+    allTxDiv.appendChild(div);
+  });
+}
+
+/* Leaderboard */
+function renderLeaderboard(){
+  const d=loadAll(); const arr = Object.keys(d.users).map(k=> ({ user:k, bal:d.users[k].balance, sent: (d.users[k].history||[]).filter(h=>h.from===k).length, recv: (d.users[k].history||[]).filter(h=>h.to===k).length } ));
+  arr.sort((a,b)=> b.bal - a.bal);
+  leaderboardDiv.innerHTML = arr.slice(0,10).map((x,i)=> `${i+1}. ${x.user} — رصيد: ${x.bal} — إرسال:${x.sent} استلام:${x.recv}`).join('<br>');
+}
+
+/* render admin UI if logged admin */
+function renderAdminUsersIfNeeded(){ if(state.current){ const d=loadAll(); if(d.users[state.current] && d.users[state.current].isAdmin){ renderAdminUsers(); renderAllTxs(); renderLeaderboard(); } } }
+
+/* ================ Copy address & QR ================ */
+document.getElementById('btnCopy').addEventListener('click', ()=>{ const a = uiAddress.textContent; if(!a) return; navigator.clipboard.writeText(a).then(()=> toast('تم النسخ')); });
+document.getElementById('btnQR').addEventListener('click', ()=>{ const a = uiAddress.textContent; if(!a) return; const url = 'https://chart.googleapis.com/chart?cht=qr&chs=250x250&chl='+encodeURIComponent(a); window.open(url,'qr','width=300,height=340'); });
+
+/* ================ Helper: log in previous session (not persistent here) ================ */
+
+/* ================ Small UX ================ */
+inPass.addEventListener('keydown', (e)=>{ if(e.key==='Enter') btnLogin.click(); });
+
+/* ================ Initial helpers ================ */
+function loadAllSafe(){ return loadAll(); }
+
+/* ================ Public functions for debugging ================ */
+window._binocon = { loadAll, saveAll, sha256hex };
+
+/* ================ End ================ */
+</script>
+</body>
+</html>
